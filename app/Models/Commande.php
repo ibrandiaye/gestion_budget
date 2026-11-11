@@ -17,6 +17,9 @@ class Commande extends Model
         'budget_id',
         'fournisseur',
         'reference',
+        'source',
+        'marche_id',
+        'reference_source',
         'caisse',
         'montant_tva',
         'montant_ttc',
@@ -71,6 +74,11 @@ class Commande extends Model
         return $this->belongsTo(Budget::class);
     }
 
+    public function marche()
+    {
+        return $this->belongsTo(Marche::class);
+    }
+
     public function articles()
     {
         return $this->hasMany(CommandeArticle::class);
@@ -94,6 +102,11 @@ class Commande extends Model
     public function articlesValides()
     {
         return $this->articles()->where('valide', true);
+    }
+
+    public function getMontantHtAttribute()
+    {
+        return $this->articles->sum('montant_ht');
     }
 
     public function getMontantValidesAttribute()

@@ -3,6 +3,10 @@
 @section('title', 'Détails du Marché')
 
 @section('content')
+    @php
+        $montantHt = $marche->montant_ht > 0 ? $marche->montant_ht : ($marche->montant - $marche->montant_tva);
+        $hasTva = $marche->appliquer_tva || $marche->montant_tva > 0;
+    @endphp
     <div style="margin-bottom: 2rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
         <div>
             <h2 style="margin: 0 0 0.5rem 0;">Marché : {{ $marche->intitule }}</h2>
@@ -38,7 +42,9 @@
                 <li><strong>Nature :</strong> {{ $marche->nature }}</li>
                 <li><strong>Type :</strong> {{ $marche->type }}</li>
                 <li><strong>Fournisseur :</strong> {{ $marche->fournisseur->nom ?? 'Non défini' }}</li>
-                <li><strong>Montant Total :</strong> <span style="color: var(--success); font-weight: bold;">{{ number_format($marche->montant, 0, ',', ' ') }} FCFA</span></li>
+                <li><strong>Montant HT :</strong> <span>{{ number_format($montantHt, 0, ',', ' ') }} FCFA</span></li>
+                <li><strong>TVA (18%) :</strong> <span style="color: {{ $hasTva ? '#d97706' : 'var(--text-muted)' }}; font-weight: 500;">{{ $hasTva ? number_format($marche->montant_tva, 0, ',', ' ') . ' FCFA' : 'Non appliquée (0 FCFA)' }}</span></li>
+                <li><strong>Montant Total {{ $hasTva ? 'TTC' : '' }} :</strong> <span style="color: var(--success); font-weight: bold;">{{ number_format($marche->montant, 0, ',', ' ') }} FCFA</span></li>
             </ul>
         </div>
 
@@ -50,8 +56,8 @@
                         <th style="padding: 0.75rem; text-align: left;">Désignation</th>
                         <th style="padding: 0.75rem; text-align: left;">Conditionnement</th>
                         <th style="padding: 0.75rem; text-align: right;">Qté</th>
-                        <th style="padding: 0.75rem; text-align: right;">P.U (FCFA)</th>
-                        <th style="padding: 0.75rem; text-align: right;">Total (FCFA)</th>
+                        <th style="padding: 0.75rem; text-align: right;">P.U HT (FCFA)</th>
+                        <th style="padding: 0.75rem; text-align: right;">Total HT (FCFA)</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -67,7 +73,15 @@
                 </tbody>
                 <tfoot>
                     <tr style="background: var(--slate-50); border-top: 2px solid var(--border-color);">
-                        <td colspan="4" style="padding: 0.75rem; text-align: right; font-weight: bold;">TOTAL :</td>
+                        <td colspan="4" style="padding: 0.5rem 0.75rem; text-align: right; font-weight: 600;">TOTAL HT :</td>
+                        <td style="padding: 0.5rem 0.75rem; text-align: right; font-weight: 600;">{{ number_format($montantHt, 0, ',', ' ') }} FCFA</td>
+                    </tr>
+                    <tr style="background: var(--slate-50);">
+                        <td colspan="4" style="padding: 0.5rem 0.75rem; text-align: right; font-weight: 600; color: {{ $hasTva ? '#d97706' : 'var(--text-muted)' }};">TVA (18%) :</td>
+                        <td style="padding: 0.5rem 0.75rem; text-align: right; font-weight: 600; color: {{ $hasTva ? '#d97706' : 'var(--text-muted)' }};">{{ number_format($marche->montant_tva, 0, ',', ' ') }} FCFA</td>
+                    </tr>
+                    <tr style="background: var(--slate-50); border-top: 1px solid var(--border-color);">
+                        <td colspan="4" style="padding: 0.75rem; text-align: right; font-weight: bold;">TOTAL {{ $hasTva ? 'TTC' : '' }} :</td>
                         <td style="padding: 0.75rem; text-align: right; font-weight: bold; color: var(--success); font-size: 1.1rem;">{{ number_format($marche->montant, 0, ',', ' ') }} FCFA</td>
                     </tr>
                 </tfoot>

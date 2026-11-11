@@ -52,6 +52,7 @@ class CommandeController extends Controller
             'fichier' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:5120', // Max 5MB
             'source' => 'required|string|in:Marché,Facture Pro-forma,Autre',
             'marche_id' => 'nullable|exists:marches,id|required_if:source,Marché',
+            'appliquer_tva' => 'nullable',
             'articles' => 'required_unless:source,Marché|array',
             'articles.*.article_id' => 'required_with:articles|exists:articles,id',
             'articles.*.conditionnement' => 'nullable|string|max:100',
@@ -65,15 +66,17 @@ class CommandeController extends Controller
             return back()->withErrors(['budget' => 'Aucun exercice budgétaire actif.']);
         }
 
-        // Resolve articles if source is Marché
+        // Resolve articles and TVA if source is Marché vs Hors Marché
         $articlesSource = $request->articles;
         $fournisseurNom = $request->fournisseur;
+        $appliquerTva = false;
         
         if ($request->source === 'Marché') {
             $marche = \App\Models\Marche::with(['articles', 'fournisseur'])->find($request->marche_id);
             if ($marche && $marche->fournisseur) {
                 $fournisseurNom = $marche->fournisseur->nom;
             }
+            $appliquerTva = $marche ? ((bool) $marche->appliquer_tva || $marche->montant_tva > 0) : false;
             $articlesSource = $marche->articles->map(function($art) {
                 return [
                     'designation' => $art->designation,
@@ -82,18 +85,19 @@ class CommandeController extends Controller
                     'prix_unitaire' => $art->prix_unitaire,
                 ];
             })->toArray();
+        } else {
+            $appliquerTva = $request->boolean('appliquer_tva');
         }
 
-        // Calculate total amount
-        $montantTotal = 0;
+        // Calculate total amount HT, TVA (18%), and TTC
+        $montantHt = 0;
         foreach ($articlesSource as $art) {
-            $montantTotal += $art['quantite'] * $art['prix_unitaire'];
+            $montantHt += $art['quantite'] * $art['prix_unitaire'];
         }
+        $montantTva = $appliquerTva ? round($montantHt * 0.18, 2) : 0;
+        $montantTotal = $montantHt + $montantTva;
 
         // --- DEBUT MODIFICATION : Contrôle Budget Global Compte ---
-        // On ne vérifie plus la ligne budgétaire par service stricto sensu pour le blocage,
-        // mais la dotation globale du compte.
-        
         $compte = Compte::findOrFail($request->compte_id);
         $dotation = $compte->getDotationForBudget($budget->id);
         
@@ -116,7 +120,7 @@ class CommandeController extends Controller
             $fichierPath = $request->file('fichier')->store('commandes', 'public');
         }
 
-        DB::transaction(function () use ($request, $budget, $montantTotal, $fichierPath, $fournisseurNom, $articlesSource) {
+        DB::transaction(function () use ($request, $budget, $montantTva, $montantTotal, $fichierPath, $fournisseurNom, $articlesSource) {
             $commande = Commande::create([
                 'numero' => Commande::generateNumero(),
                 'date' => $request->date,
@@ -129,7 +133,7 @@ class CommandeController extends Controller
                 'marche_id' => $request->source === 'Marché' ? $request->marche_id : null,
                 'caisse' => $request->caisse ?? 'Caisse avance',
                 'fichier' => $fichierPath ?? null,
-                'montant_tva' => 0,
+                'montant_tva' => $montantTva,
                 'montant_ttc' => $montantTotal,
                 'statut' => 'brouillon',
             ]);
@@ -193,6 +197,7 @@ class CommandeController extends Controller
             'fichier' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:5120',
             'source' => 'required|string|in:Marché,Facture Pro-forma,Autre',
             'marche_id' => 'nullable|exists:marches,id|required_if:source,Marché',
+            'appliquer_tva' => 'nullable',
             'articles' => 'required_unless:source,Marché|array',
             'articles.*.article_id' => 'required_with:articles|exists:articles,id',
             'articles.*.conditionnement' => 'nullable|string|max:100',
@@ -207,12 +212,14 @@ class CommandeController extends Controller
 
         $articlesSource = $request->articles ?? [];
         $fournisseurNom = $request->fournisseur;
+        $appliquerTva = false;
         
         if ($request->source === 'Marché') {
             $marche = \App\Models\Marche::with(['articles', 'fournisseur'])->find($request->marche_id);
             if ($marche && $marche->fournisseur) {
                 $fournisseurNom = $marche->fournisseur->nom;
             }
+            $appliquerTva = $marche ? ((bool) $marche->appliquer_tva || $marche->montant_tva > 0) : false;
             $articlesSource = $marche->articles->map(function($art) {
                 return [
                     'designation' => $art->designation,
@@ -222,12 +229,16 @@ class CommandeController extends Controller
                     'article_id' => null
                 ];
             })->toArray();
+        } else {
+            $appliquerTva = $request->boolean('appliquer_tva');
         }
 
-        $montantTotal = 0;
+        $montantHt = 0;
         foreach ($articlesSource as $art) {
-            $montantTotal += $art['quantite'] * $art['prix_unitaire'];
+            $montantHt += $art['quantite'] * $art['prix_unitaire'];
         }
+        $montantTva = $appliquerTva ? round($montantHt * 0.18, 2) : 0;
+        $montantTotal = $montantHt + $montantTva;
 
         $compte = Compte::findOrFail($request->compte_id);
         $dotation = $compte->getDotationForBudget($budget->id);
@@ -250,7 +261,7 @@ class CommandeController extends Controller
             $fichierPath = $request->file('fichier')->store('commandes', 'public');
         }
 
-        DB::transaction(function () use ($commande, $request, $montantTotal, $fichierPath, $fournisseurNom, $articlesSource) {
+        DB::transaction(function () use ($commande, $request, $montantTva, $montantTotal, $fichierPath, $fournisseurNom, $articlesSource) {
             $commande->update([
                 'date' => $request->date,
                 'compte_id' => $request->compte_id,
@@ -260,6 +271,7 @@ class CommandeController extends Controller
                 'marche_id' => $request->source === 'Marché' ? $request->marche_id : null,
                 'caisse' => $request->caisse ?? 'Caisse avance',
                 'fichier' => $fichierPath,
+                'montant_tva' => $montantTva,
                 'montant_ttc' => $montantTotal,
             ]);
 
@@ -302,9 +314,11 @@ class CommandeController extends Controller
         });
 
         return redirect()->route('commandes.index')->with('success', 'Commande supprimée avec succès.');
-    }    public function show(Commande $commande)
+    }
+
+    public function show(Commande $commande)
     {
-        $commande->load(['compte', 'service', 'articles', 'engagement.mandat', 'pvReceptions']);
+        $commande->load(['compte', 'service', 'articles', 'engagement.mandat', 'pvReceptions', 'marche']);
         return view('commandes.show', compact('commande'));
     }
 
@@ -378,15 +392,21 @@ class CommandeController extends Controller
             return back()->with('success', 'Commande renvoyée en brouillon (aucun article validé).');
         }
 
+        // Calculate validated HT and apply 18% TVA if TVA was enabled on this commande
+        $montantHtValide = $commande->articlesValides()->sum('montant_ht');
+        $hasTva = $commande->montant_tva > 0;
+        $montantTvaValide = $hasTva ? round($montantHtValide * 0.18, 2) : 0;
+        $montantValide = $montantHtValide + $montantTvaValide;
+
         $commande->update([
             'statut' => 'valide',
             'valide_par' => Auth::id(),
             'valide_at' => now(),
+            'montant_tva' => $montantTvaValide,
+            'montant_ttc' => $montantValide,
         ]);
 
-        // Create engagement with validated articles
-        $montantValide = $commande->articlesValides()->sum('montant_ht');
-
+        // Create engagement with validated amount (including TVA if applicable)
         Engagement::create([
             'numero' => Engagement::generateNumero(),
             'commande_id' => $commande->id,
@@ -414,7 +434,17 @@ class CommandeController extends Controller
             ->where('service_id', $commande->service_id)
             ->first();
         
-        $dotation = $commande->compte ? (float) $commande->compte->getDotationForBudget($commande->budget_id) + (float) \App\Models\Ajustement::where('budget_id', $commande->budget_id)->where('compte_dest_id', $commande->compte_id)->sum('montant') - (float) \App\Models\Ajustement::where('budget_id', $commande->budget_id)->where('compte_source_id', $commande->compte_id)->sum('montant') : 0;
+        $dotation = 0;
+        if ($commande->compte) {
+            $dotationInitiale = (float) ($commande->compte->getDotationForBudget($commande->budget_id) ?: $commande->compte->lignesBudget()->where('budget_id', $commande->budget_id)->sum('montant_alloue'));
+            $virementsRecus = (float) \App\Models\Ajustement::where('budget_id', $commande->budget_id)
+                ->whereHas('destLigne', fn($q) => $q->where('compte_id', $commande->compte_id))
+                ->sum('montant');
+            $virementsEmis = (float) \App\Models\Ajustement::where('budget_id', $commande->budget_id)
+                ->whereHas('sourceLigne', fn($q) => $q->where('compte_id', $commande->compte_id))
+                ->sum('montant');
+            $dotation = $dotationInitiale + $virementsRecus - $virementsEmis;
+        }
         $creditsEngages = (float) Engagement::where('budget_id', $commande->budget_id)->where('compte_id', $commande->compte_id)->where('statut', '!=', 'rejete')->sum('montant');
         $disponible = $dotation - $creditsEngages;
         
@@ -425,9 +455,11 @@ class CommandeController extends Controller
             $articles = $commande->articles;
         }
 
-        $montantTotal = $articles->sum('montant_ht');
+        $montantHt = $articles->sum('montant_ht');
+        $montantTva = ($commande->montant_tva > 0) ? round($montantHt * 0.18, 2) : 0;
+        $montantTotal = $montantHt + $montantTva;
         $montantEnLettres = \App\Helpers\NumberToWords::convert($montantTotal);
         
-        return view('commandes.document', compact('commande', 'dotation', 'creditsEngages', 'disponible', 'montantEnLettres', 'articles'));
+        return view('commandes.document', compact('commande', 'dotation', 'creditsEngages', 'disponible', 'montantEnLettres', 'articles', 'montantHt', 'montantTva', 'montantTotal'));
     }
 }

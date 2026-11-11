@@ -92,12 +92,6 @@
                         <input type="file" name="fichier" accept=".pdf,.jpg,.jpeg,.png"
                             style="width: 100%; padding: 0.5rem; border: 1px solid var(--border-color); border-radius: 0.5rem; background: white;">
                     </div>
-                   <!--  <div>
-                        <label style="display: block; font-weight: 500; margin-bottom: 0.5rem;">Caisse</label>
-                        <input type="text" name="caisse" value="Caisse d'avance"
-                            style="width: 100%; padding: 0.75rem; border: 1px solid var(--border-color); border-radius: 0.5rem;">
-                    </div> -->
-                  
                 </div>
 
                 <!-- Mode sans fournisseur - saisie libre des articles -->
@@ -122,22 +116,39 @@
 
                 <div id="articlesSection">
                     <div style="margin-bottom: 1.5rem;">
-                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
-                        <label style="font-weight: 700;">Articles de la commande</label>
-                        <button type="button" onclick="addArticleLine()" class="btn-secondary" style="padding: 0.5rem 1rem;">+ Ajouter article</button>
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+                            <label style="font-weight: 700;">Articles de la commande</label>
+                            <button type="button" onclick="addArticleLine()" class="btn-secondary" style="padding: 0.5rem 1rem;">+ Ajouter article</button>
+                        </div>
+                        
+                        <div id="articlesContainer" style="display: flex; flex-direction: column; gap: 1rem;">
+                            <!-- Article lines will be added here -->
+                        </div>
                     </div>
-                    
-                    <div id="articlesContainer" style="display: flex; flex-direction: column; gap: 1rem;">
-                        <!-- Article lines will be added here -->
-                    </div>
-                </div>
 
-                <div style="background: var(--primary-50); padding: 1rem; border-radius: 0.5rem; margin-bottom: 1.5rem;">
-                    <div style="display: flex; justify-content: flex-end; align-items: center; gap: 1rem;">
-                        <span style="font-weight: 600;">TOTAL TTC:</span>
-                        <span id="totalDisplay" style="font-size: 1.5rem; font-weight: 800; color: var(--primary-700);">0 FCFA</span>
+                    <div style="background: var(--primary-50); padding: 1.25rem; border-radius: 0.5rem; margin-bottom: 1.5rem;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+                            <label style="display: inline-flex; align-items: center; gap: 0.6rem; cursor: pointer; font-weight: 600; margin: 0; font-size: 0.95rem;">
+                                <input type="checkbox" name="appliquer_tva" id="appliquerTva" value="1" {{ old('appliquer_tva') ? 'checked' : '' }} onchange="calculateTotal()" style="width: 1.2rem; height: 1.2rem; cursor: pointer;">
+                                Appliquer la TVA de 18% sur le montant total HT
+                            </label>
+
+                            <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 0.35rem; min-width: 280px;">
+                                <div style="display: flex; justify-content: space-between; width: 100%; font-size: 0.95rem;">
+                                    <span style="color: var(--text-muted);">Total HT :</span>
+                                    <strong id="totalHtDisplay">0 FCFA</strong>
+                                </div>
+                                <div style="display: flex; justify-content: space-between; width: 100%; font-size: 0.95rem;">
+                                    <span style="color: var(--text-muted);">TVA (18%) :</span>
+                                    <strong id="totalTvaDisplay" style="color: #d97706;">0 FCFA</strong>
+                                </div>
+                                <div style="display: flex; justify-content: space-between; width: 100%; font-size: 1.25rem; border-top: 1px solid var(--border-color); padding-top: 0.4rem; margin-top: 0.2rem;">
+                                    <span style="font-weight: 700;">TOTAL TTC :</span>
+                                    <span id="totalDisplay" style="font-weight: 800; color: var(--primary-700);">0 FCFA</span>
+                                </div>
+                            </div>
+                        </div>
                     </div>
-                </div>
                 </div> <!-- End of articlesSection -->
 
                 <div style="display: flex; justify-content: flex-end; gap: 1rem;">
@@ -190,12 +201,15 @@
             try {
                 const marche = JSON.parse(option.getAttribute('data-details'));
                 const fournisseur = marche.fournisseur ? marche.fournisseur.nom : 'Non défini';
-                const montant = new Intl.NumberFormat().format(marche.montant) + ' FCFA';
+                const montantTtc = parseFloat(marche.montant) || 0;
+                const montantTva = parseFloat(marche.montant_tva) || 0;
+                const montantHt = parseFloat(marche.montant_ht) > 0 ? parseFloat(marche.montant_ht) : (montantTtc - montantTva);
+                const hasTva = Boolean(marche.appliquer_tva) || montantTva > 0;
                 
                 let articlesHtml = '<ul style="margin-top: 0.5rem; padding-left: 1.5rem; color: var(--slate-600);">';
                 if (marche.articles && marche.articles.length > 0) {
                     marche.articles.forEach(art => {
-                        articlesHtml += `<li>${art.designation} - ${art.quantite} x ${new Intl.NumberFormat().format(art.prix_unitaire)} FCFA</li>`;
+                        articlesHtml += `<li>${art.designation} - ${art.quantite} x ${new Intl.NumberFormat('fr-FR').format(art.prix_unitaire)} FCFA</li>`;
                     });
                 } else {
                     articlesHtml += '<li>Aucun article enregistré</li>';
@@ -206,7 +220,9 @@
                     <div style="font-weight: 600; margin-bottom: 0.5rem; color: var(--slate-800);">${marche.intitule}</div>
                     <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; margin-bottom: 0.5rem;">
                         <div><span style="color: var(--text-muted);">Fournisseur:</span> <strong>${fournisseur}</strong></div>
-                        <div><span style="color: var(--text-muted);">Montant total:</span> <strong>${montant}</strong></div>
+                        <div><span style="color: var(--text-muted);">Montant HT:</span> <strong>${new Intl.NumberFormat('fr-FR').format(montantHt)} FCFA</strong></div>
+                        <div><span style="color: var(--text-muted);">TVA (18%):</span> <strong style="color: ${hasTva ? '#d97706' : 'inherit'};">${hasTva ? new Intl.NumberFormat('fr-FR').format(montantTva) + ' FCFA (Appliquée)' : 'Non appliquée'}</strong></div>
+                        <div><span style="color: var(--text-muted);">Montant Total TTC:</span> <strong style="color: var(--primary-700);">${new Intl.NumberFormat('fr-FR').format(montantTtc)} FCFA</strong></div>
                     </div>
                     <div>
                         <span style="color: var(--text-muted);">Articles:</span>
@@ -433,15 +449,24 @@
         }
 
         function calculateTotal() {
-            let total = 0;
+            let totalHt = 0;
             document.querySelectorAll('.article-line').forEach(line => {
                 const qte = parseInt(line.querySelector('.qte-input').value) || 0;
                 const prix = parseFloat(line.querySelector('.prix-input').value) || 0;
                 const montant = qte * prix;
-                line.querySelector('.montant-display').value = new Intl.NumberFormat().format(montant) + ' FCFA';
-                total += montant;
+                line.querySelector('.montant-display').value = new Intl.NumberFormat('fr-FR').format(montant) + ' FCFA';
+                totalHt += montant;
             });
-            document.getElementById('totalDisplay').textContent = new Intl.NumberFormat().format(total) + ' FCFA';
+
+            const appliquerTva = document.getElementById('appliquerTva')?.checked || false;
+            const montantTva = appliquerTva ? Math.round(totalHt * 0.18 * 100) / 100 : 0;
+            const totalTtc = totalHt + montantTva;
+
+            const htEl = document.getElementById('totalHtDisplay');
+            const tvaEl = document.getElementById('totalTvaDisplay');
+            if (htEl) htEl.textContent = new Intl.NumberFormat('fr-FR').format(totalHt) + ' FCFA';
+            if (tvaEl) tvaEl.textContent = new Intl.NumberFormat('fr-FR').format(montantTva) + ' FCFA';
+            document.getElementById('totalDisplay').textContent = new Intl.NumberFormat('fr-FR').format(totalTtc) + ' FCFA';
         }
 
         // Handle form submit to copy fournisseur_libre to fournisseur when no fournisseur required

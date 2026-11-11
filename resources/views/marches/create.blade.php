@@ -58,11 +58,11 @@
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 2rem;">
                 <div>
                     <label>Date</label>
-                    <input type="date" name="date" required class="form-control" value="{{ date('Y-m-d') }}">
+                    <input type="date" name="date" required class="form-control" value="{{ old('date', date('Y-m-d')) }}">
                 </div>
                 <div>
                     <label>Intitulé du marché</label>
-                    <input type="text" name="intitule" required class="form-control" placeholder="Ex: Achat de matériel informatique">
+                    <input type="text" name="intitule" required class="form-control" value="{{ old('intitule') }}" placeholder="Ex: Achat de matériel informatique">
                 </div>
                 
                 <div>
@@ -118,7 +118,7 @@
                 </div>
 
                 <div>
-                    <label>Montant (FCFA) - Calculé automatiquement</label>
+                    <label>Montant Total (FCFA) - Calculé automatiquement</label>
                     <input type="number" name="montant" id="montant-input" required class="form-control" value="0" readonly style="background: var(--slate-100); font-weight: bold; color: var(--primary);">
                 </div>
             </div>
@@ -142,7 +142,7 @@
                         <input type="number" name="articles[0][quantite]" required class="form-control" min="1" value="1">
                     </div>
                     <div>
-                        <label>Prix Unitaire</label>
+                        <label>Prix Unitaire HT</label>
                         <input type="number" name="articles[0][prix_unitaire]" required class="form-control" min="0" placeholder="0">
                     </div>
                     <div>
@@ -151,7 +151,31 @@
                 </div>
             </div>
 
-            <button type="button" id="add-article" class="btn-secondary" style="margin-bottom: 2rem;">+ Ajouter un article</button>
+            <button type="button" id="add-article" class="btn-secondary" style="margin-bottom: 1.5rem;">+ Ajouter un article</button>
+
+            <div style="background: var(--slate-50, #f8fafc); border: 1px solid var(--border-color, #e2e8f0); padding: 1.25rem; border-radius: 0.5rem; margin-bottom: 2rem;">
+                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+                    <label style="display: inline-flex; align-items: center; gap: 0.6rem; cursor: pointer; font-weight: 600; margin: 0; font-size: 0.95rem;">
+                        <input type="checkbox" name="appliquer_tva" id="appliquer_tva" value="1" {{ old('appliquer_tva') ? 'checked' : '' }} onchange="calculateTotal()" style="width: 1.2rem; height: 1.2rem; cursor: pointer;">
+                        Appliquer la TVA de 18% sur le montant total HT
+                    </label>
+
+                    <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 0.35rem; min-width: 280px;">
+                        <div style="display: flex; justify-content: space-between; width: 100%; font-size: 0.95rem;">
+                            <span style="color: var(--text-muted);">Montant Total HT :</span>
+                            <strong id="montant-ht-display">0 FCFA</strong>
+                        </div>
+                        <div style="display: flex; justify-content: space-between; width: 100%; font-size: 0.95rem;">
+                            <span style="color: var(--text-muted);">TVA (18%) :</span>
+                            <strong id="montant-tva-display" style="color: #d97706;">0 FCFA</strong>
+                        </div>
+                        <div style="display: flex; justify-content: space-between; width: 100%; font-size: 1.15rem; border-top: 1px solid var(--border-color); padding-top: 0.4rem; margin-top: 0.2rem;">
+                            <span style="font-weight: 700;">Montant Total TTC :</span>
+                            <strong id="montant-ttc-display" style="color: var(--primary, #0d9488);">0 FCFA</strong>
+                        </div>
+                    </div>
+                </div>
+            </div>
 
             <div style="text-align: right;">
                 <button type="submit" class="btn-primary">Créer le Marché</button>
@@ -261,17 +285,25 @@
         });
 
         function calculateTotal() {
-            let total = 0;
+            let totalHt = 0;
             document.querySelectorAll('.article-row').forEach(row => {
                 const qteInput = row.querySelector('input[name$="[quantite]"]');
                 const prixInput = row.querySelector('input[name$="[prix_unitaire]"]');
                 if (qteInput && prixInput) {
                     const qte = parseFloat(qteInput.value) || 0;
                     const prix = parseFloat(prixInput.value) || 0;
-                    total += (qte * prix);
+                    totalHt += (qte * prix);
                 }
             });
-            document.getElementById('montant-input').value = total;
+
+            const appliquerTva = document.getElementById('appliquer_tva')?.checked || false;
+            const montantTva = appliquerTva ? Math.round(totalHt * 0.18 * 100) / 100 : 0;
+            const totalTtc = totalHt + montantTva;
+
+            document.getElementById('montant-input').value = totalTtc;
+            document.getElementById('montant-ht-display').textContent = new Intl.NumberFormat('fr-FR').format(totalHt) + ' FCFA';
+            document.getElementById('montant-tva-display').textContent = new Intl.NumberFormat('fr-FR').format(montantTva) + ' FCFA';
+            document.getElementById('montant-ttc-display').textContent = new Intl.NumberFormat('fr-FR').format(totalTtc) + ' FCFA';
         }
 
         document.getElementById('articles-container').addEventListener('input', calculateTotal);

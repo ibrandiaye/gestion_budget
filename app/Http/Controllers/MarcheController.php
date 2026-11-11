@@ -8,17 +8,42 @@ use App\Models\Compte;
 use App\Models\Budget;
 use App\Models\Fournisseur;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Database\Schema\Blueprint;
 
 class MarcheController extends Controller
 {
+    private function ensureTvaColumns()
+    {
+        if (!Schema::hasColumn('marches', 'appliquer_tva')) {
+            Schema::table('marches', function (Blueprint $table) {
+                if (!Schema::hasColumn('marches', 'appliquer_tva')) {
+                    $table->boolean('appliquer_tva')->default(false)->after('type');
+                }
+                if (!Schema::hasColumn('marches', 'montant_ht')) {
+                    $table->decimal('montant_ht', 15, 2)->default(0)->after('appliquer_tva');
+                }
+                if (!Schema::hasColumn('marches', 'montant_tva')) {
+                    $table->decimal('montant_tva', 15, 2)->default(0)->after('montant_ht');
+                }
+            });
+            DB::table('marches')->where('montant_ht', 0)->update([
+                'montant_ht' => DB::raw('montant'),
+            ]);
+        }
+    }
+
     public function index()
     {
+        $this->ensureTvaColumns();
         $marches = Marche::with(['compte', 'fournisseur'])->latest()->get();
         return view('marches.index', compact('marches'));
     }
 
     public function create()
     {
+        $this->ensureTvaColumns();
         $comptes = Compte::where('is_marche', true)
             ->where('etat', 'actif')
             ->with(['articles' => fn($q) => $q->where('actif', true)])
@@ -31,6 +56,9 @@ class MarcheController extends Controller
 
     public function store(Request $request)
     {
+        $this->ensureTvaColumns();
+        
+
         $request->validate([
             'date' => 'required|date',
             'intitule' => 'required|string|max:255',
@@ -40,6 +68,7 @@ class MarcheController extends Controller
             'type' => 'required|string',
             'montant' => 'required|numeric',
             'fournisseur_id' => 'required|exists:fournisseurs,id',
+            'appliquer_tva' => 'nullable',
             'articles' => 'required|array',
             'articles.*.article_id' => 'required|exists:articles,id',
             'articles.*.quantite' => 'required|integer|min:1',
@@ -53,14 +82,18 @@ class MarcheController extends Controller
             ])->withInput();
         }
 
-        // Calculate total amount securely in the backend
-        $montant_calcule = 0;
+        // Calculate total amount HT securely in the backend
+        $montant_ht = 0;
         foreach ($request->articles as $art) {
-            $montant_calcule += $art['quantite'] * $art['prix_unitaire'];
+            $montant_ht += $art['quantite'] * $art['prix_unitaire'];
         }
 
+        $appliquer_tva = $request->boolean('appliquer_tva');
+        $montant_tva = $appliquer_tva ? round($montant_ht * 0.18, 2) : 0;
+        $montant_ttc = $montant_ht + $montant_tva;
+
         // Deduce Mode de Passation
-        $mode_passation = $this->deduceModePassation($request->type, $montant_calcule);
+        $mode_passation = $this->deduceModePassation($request->type, $montant_ttc);
 
         $marche = Marche::create([
             'date' => $request->date,
@@ -69,7 +102,10 @@ class MarcheController extends Controller
             'budget_id' => $request->budget_id,
             'nature' => $request->nature,
             'type' => $request->type,
-            'montant' => $montant_calcule,
+            'appliquer_tva' => $appliquer_tva,
+            'montant_ht' => $montant_ht,
+            'montant_tva' => $montant_tva,
+            'montant' => $montant_ttc,
             'mode_passation' => $mode_passation,
             'fournisseur_id' => $request->fournisseur_id,
         ]);
@@ -92,12 +128,14 @@ class MarcheController extends Controller
 
     public function show(Marche $marche)
     {
+        $this->ensureTvaColumns();
         $marche->load(['compte', 'fournisseur', 'articles']);
         return view('marches.show', compact('marche'));
     }
 
     public function edit(Marche $marche)
     {
+        $this->ensureTvaColumns();
         $marche->load(['compte.articles', 'fournisseur', 'articles']);
         $comptes = Compte::where('etat', 'actif')
             ->where(function($q) use ($marche) {
@@ -122,6 +160,8 @@ class MarcheController extends Controller
 
     public function update(Request $request, Marche $marche)
     {
+        $this->ensureTvaColumns();
+
         $request->validate([
             'date' => 'required|date',
             'intitule' => 'required|string|max:255',
@@ -131,6 +171,7 @@ class MarcheController extends Controller
             'type' => 'required|string',
             'montant' => 'required|numeric',
             'fournisseur_id' => 'required|exists:fournisseurs,id',
+            'appliquer_tva' => 'nullable',
             'articles' => 'required|array|min:1',
             'articles.*.article_id' => 'required|exists:articles,id',
             'articles.*.quantite' => 'required|integer|min:1',
@@ -144,12 +185,16 @@ class MarcheController extends Controller
             ])->withInput();
         }
 
-        $montant_calcule = 0;
+        $montant_ht = 0;
         foreach ($request->articles as $art) {
-            $montant_calcule += $art['quantite'] * $art['prix_unitaire'];
+            $montant_ht += $art['quantite'] * $art['prix_unitaire'];
         }
 
-        $mode_passation = $this->deduceModePassation($request->type, $montant_calcule);
+        $appliquer_tva = $request->boolean('appliquer_tva');
+        $montant_tva = $appliquer_tva ? round($montant_ht * 0.18, 2) : 0;
+        $montant_ttc = $montant_ht + $montant_tva;
+
+        $mode_passation = $this->deduceModePassation($request->type, $montant_ttc);
 
         $marche->update([
             'date' => $request->date,
@@ -158,7 +203,10 @@ class MarcheController extends Controller
             'budget_id' => $request->budget_id,
             'nature' => $request->nature,
             'type' => $request->type,
-            'montant' => $montant_calcule,
+            'appliquer_tva' => $appliquer_tva,
+            'montant_ht' => $montant_ht,
+            'montant_tva' => $montant_tva,
+            'montant' => $montant_ttc,
             'mode_passation' => $mode_passation,
             'fournisseur_id' => $request->fournisseur_id,
         ]);

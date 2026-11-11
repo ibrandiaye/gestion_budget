@@ -59,10 +59,10 @@ class BudgetYearController extends Controller
             $dotationInitiale = (float) $compte->getDotationForBudget($budget->id);
 
             $virementPlus = (float) Ajustement::where('budget_id', $budget->id)
-                ->where('compte_dest_id', $compte->id)
+                ->whereHas('destLigne', fn($q) => $q->where('compte_id', $compte->id))
                 ->sum('montant');
             $virementMoins = (float) Ajustement::where('budget_id', $budget->id)
-                ->where('compte_source_id', $compte->id)
+                ->whereHas('sourceLigne', fn($q) => $q->where('compte_id', $compte->id))
                 ->sum('montant');
             $virement = $virementPlus - $virementMoins;
 

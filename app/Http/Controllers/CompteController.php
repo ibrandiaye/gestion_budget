@@ -42,21 +42,21 @@ class CompteController extends Controller
 
     public function store(Request $request)
     {
+       // dd($request->all());
         $request->validate([
             'numero' => 'required|string|max:50|unique:comptes',
             'libelle' => 'required|string|max:255',
             'compte_parent_id' => 'required|exists:compte_parents,id',
-            'is_marche' => 'nullable|boolean',
             'dotation_initiale' => 'nullable|numeric|min:0',
             'prix_unitaire_ref' => 'nullable|numeric|min:0',
             'etat' => 'required|in:actif,inactif',
         ]);
 
-        Compte::create(array_merge($request->only([
+        $compte = Compte::create(array_merge($request->only([
             'numero', 'libelle', 'compte_parent_id', 'dotation_initiale', 'prix_unitaire_ref', 'etat'
         ]), [
-            'is_marche' => $request->has('is_marche'),
-            'fournisseur_requis' => $request->has('fournisseur_requis'),
+            'is_marche' => $request->boolean('is_marche'),
+            'fournisseur_requis' => $request->boolean('fournisseur_requis'),
         ]));
 
         // Handle Dotation for Active Budget

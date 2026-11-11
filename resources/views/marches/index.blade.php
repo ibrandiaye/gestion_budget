@@ -28,13 +28,21 @@
                 </thead>
                 <tbody>
                     @foreach($marches as $marche)
+                    @php
+                        $hasTva = $marche->appliquer_tva || $marche->montant_tva > 0;
+                    @endphp
                     <tr style="border-top: 1px solid var(--border-color);">
                         <td style="padding: 0.75rem;">{{ $marche->date ? $marche->date->format('d/m/Y') : '-' }}</td>
                         <td style="padding: 0.75rem; font-weight: 600;">{{ $marche->intitule }}</td>
                         <td style="padding: 0.75rem;">{{ $marche->compte?->numero ?? '-' }}</td>
                         <td style="padding: 0.75rem;">{{ $marche->fournisseur->nom ?? '-' }}</td>
                         <td style="padding: 0.75rem;">{{ $marche->mode_passation }}</td>
-                        <td style="padding: 0.75rem; text-align: right; font-weight: 600;">{{ number_format($marche->montant, 0, ',', ' ') }} FCFA</td>
+                        <td style="padding: 0.75rem; text-align: right;">
+                            <div style="font-weight: 600;">{{ number_format($marche->montant, 0, ',', ' ') }} FCFA</div>
+                            <span style="font-size: 0.75rem; color: {{ $hasTva ? '#d97706' : 'var(--text-muted)' }};">
+                                {{ $hasTva ? 'TTC (TVA 18%)' : 'Sans TVA (HT)' }}
+                            </span>
+                        </td>
                         <td style="padding: 0.75rem; text-align: center;">
                             <div style="display: flex; gap: 0.4rem; justify-content: center; align-items: center;">
                                 <a href="{{ route('marches.show', $marche) }}" class="btn-primary" style="padding: 0.3rem 0.75rem; font-size: 0.8rem; text-decoration: none;">

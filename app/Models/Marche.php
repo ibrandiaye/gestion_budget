@@ -13,6 +13,10 @@ class Marche extends Model
 
     protected $casts = [
         'date' => 'date',
+        'appliquer_tva' => 'boolean',
+        'montant_ht' => 'decimal:2',
+        'montant_tva' => 'decimal:2',
+        'montant' => 'decimal:2',
     ];
 
     public function compte()

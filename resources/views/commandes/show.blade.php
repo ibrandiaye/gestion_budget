@@ -318,6 +318,25 @@
             </tbody>
             <tfoot>
                 <tr style="background: var(--slate-50);">
+                    @php
+                        $totalHtAffiche = $commande->statut === 'valide'
+                            ? $commande->articles->where('valide', true)->sum('montant_ht')
+                            : $commande->articles->sum('montant_ht');
+                    @endphp
+                    <td colspan="4" style="padding: 0.5rem 0.75rem; text-align: right; font-weight: 600;">TOTAL HT :</td>
+                    <td style="padding: 0.5rem 0.75rem; text-align: right; font-weight: 600;">{{ number_format($totalHtAffiche, 0, ',', ' ') }} FCFA</td>
+                    @if(in_array($commande->statut, ['soumis', 'valide']))
+                        <td></td>
+                    @endif
+                </tr>
+                <tr style="background: var(--slate-50);">
+                    <td colspan="4" style="padding: 0.5rem 0.75rem; text-align: right; font-weight: 600; color: {{ $commande->montant_tva > 0 ? '#d97706' : 'var(--text-muted)' }};">TVA (18%) :</td>
+                    <td style="padding: 0.5rem 0.75rem; text-align: right; font-weight: 600; color: {{ $commande->montant_tva > 0 ? '#d97706' : 'var(--text-muted)' }};">{{ number_format($commande->montant_tva, 0, ',', ' ') }} FCFA</td>
+                    @if(in_array($commande->statut, ['soumis', 'valide']))
+                        <td></td>
+                    @endif
+                </tr>
+                <tr style="background: var(--slate-50); border-top: 1px solid var(--border-color);">
                     <td colspan="4" style="padding: 0.75rem; text-align: right; font-weight: 700;">TOTAL TTC:</td>
                     <td style="padding: 0.75rem; text-align: right; font-weight: 700; font-size: 1.1rem;">{{ number_format($commande->montant_ttc, 0, ',', ' ') }} FCFA</td>
                     @if(in_array($commande->statut, ['soumis', 'valide']))

@@ -125,8 +125,8 @@
                 <p>Fournisseur: {{ $commande->fournisseur ?? '-' }}</p>
             </div>
             <div class="info-box" style="text-align: right;">
-                <p>N° compte: <strong>{{ $commande->compte->numero }}</strong></p>
-                <p>Intitulé du compte: <strong>{{ $commande->compte->libelle }}</strong></p>
+                <p>N° compte: <strong>{{ $commande->compte?->numero ?? '-' }}</strong></p>
+                <p>Intitulé du compte: <strong>{{ $commande->compte?->libelle ?? '-' }}</strong></p>
                 <p>Dotation: <strong>{{ number_format($dotation ?? 0, 0, ',', ' ') }}</strong></p>
                 <p>Crédits engagés: <strong>{{ number_format($creditsEngages ?? 0, 0, ',', ' ') }}</strong></p>
                 <p>Disponible: <strong>{{ number_format($disponible ?? 0, 0, ',', ' ') }}</strong></p>
@@ -163,12 +163,16 @@
 
         <table style="width: 300px; margin-left: auto;">
             <tr>
-                <td>Montant TVA</td>
-                <td style="text-align: right;">{{ number_format($commande->montant_tva, 0, ',', ' ') }}</td>
+                <td>Montant HT</td>
+                <td style="text-align: right;">{{ number_format($montantHt ?? $articles->sum('montant_ht'), 0, ',', ' ') }}</td>
+            </tr>
+            <tr>
+                <td>Montant TVA {{ ($montantTva ?? $commande->montant_tva) > 0 ? '(18%)' : '' }}</td>
+                <td style="text-align: right;">{{ number_format($montantTva ?? $commande->montant_tva, 0, ',', ' ') }}</td>
             </tr>
             <tr class="total-row">
                 <td>Montant TTC</td>
-                <td style="text-align: right;">{{ number_format($articles->sum('montant_ht'), 0, ',', ' ') }}</td>
+                <td style="text-align: right;">{{ number_format($montantTotal ?? ($articles->sum('montant_ht') + $commande->montant_tva), 0, ',', ' ') }}</td>
             </tr>
         </table>
 

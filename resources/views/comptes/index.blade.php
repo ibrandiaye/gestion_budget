@@ -148,14 +148,14 @@
 
                 <div style="margin-bottom: 1rem;">
                     <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
-                        <input type="checkbox" name="is_marche" style="width: 1rem; height: 1rem;">
+                        <input type="checkbox" name="is_marche" value="1" style="width: 1rem; height: 1rem;">
                         <span style="font-weight: 500;">Compte à marché</span>
                         <span style="font-size: 0.75rem; color: var(--text-muted);">(décoché = Engagement direct)</span>
                     </label>
                 </div>
                 <div style="margin-bottom: 1rem;">
                     <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
-                        <input type="checkbox" name="fournisseur_requis" checked style="width: 1rem; height: 1rem;">
+                        <input type="checkbox" name="fournisseur_requis" value="1" checked style="width: 1rem; height: 1rem;">
                         <span style="font-weight: 500;">Fournisseur requis</span>
                         <span style="font-size: 0.75rem; color: var(--text-muted);">(décocher pour salaires, etc.)</span>
                     </label>
@@ -217,14 +217,14 @@
 
                 <div style="margin-bottom: 1rem;">
                     <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
-                        <input type="checkbox" id="edit_is_marche" name="is_marche" style="width: 1rem; height: 1rem;">
+                        <input type="checkbox" id="edit_is_marche" name="is_marche" value="1" style="width: 1rem; height: 1rem;">
                         <span style="font-weight: 500;">Compte à marché</span>
                         <span style="font-size: 0.75rem; color: var(--text-muted);">(décoché = Engagement direct)</span>
                     </label>
                 </div>
                 <div style="margin-bottom: 1rem;">
                     <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
-                        <input type="checkbox" id="edit_fournisseur_requis" name="fournisseur_requis" style="width: 1rem; height: 1rem;">
+                        <input type="checkbox" id="edit_fournisseur_requis" name="fournisseur_requis" value="1" style="width: 1rem; height: 1rem;">
                         <span style="font-weight: 500;">Fournisseur requis</span>
                         <span style="font-size: 0.75rem; color: var(--text-muted);">(décocher pour salaires, etc.)</span>
                     </label>

@@ -113,9 +113,12 @@
 
             <div style="margin-top:1.25rem; display:flex; align-items:center; gap:1rem; padding-top:0.75rem; border-top:1px solid var(--border-color);">
                 <label style="font-weight:500; font-size:0.9rem; white-space:nowrap;">TVA (%)</label>
+                @php
+                    $defaultTva = old('tva', $commande->montant_tva > 0 ? '18' : '0');
+                @endphp
                 <select name="tva" class="form-control" style="width:120px;">
-                    <option value="0" {{ old('tva')=='0'?'selected':'' }}>0%</option>
-                    <option value="18" {{ old('tva')=='18'?'selected':'' }}>18%</option>
+                    <option value="0" {{ $defaultTva == '0' ? 'selected' : '' }}>0%</option>
+                    <option value="18" {{ $defaultTva == '18' ? 'selected' : '' }}>18%</option>
                 </select>
             </div>
         </div>
