@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Helpers\NumberToWords;
+use App\Models\Fournisseur;
 use App\Models\Mandat;
 use App\Models\LigneBudget;
 use Illuminate\Http\Request;
@@ -27,14 +29,18 @@ class MandatController extends Controller
 
     public function show(Mandat $mandat)
     {
-        $mandat->load(['engagement.commande.compte', 'engagement.commande.service', 'engagement.commande.articlesValides']);
-        return view('mandats.show', compact('mandat'));
+        $mandat->load(['engagement.commande.compte', 'engagement.commande.service', 'engagement.commande.articlesValides', 'engagement.commande.marche.fournisseur']);
+        $reglement = $this->resolveReglementInfo($mandat);
+        $montantLettres = $mandat->montant_lettres ?: (NumberToWords::convert($mandat->montant) . ' francs CFA');
+        return view('mandats.show', compact('mandat', 'reglement', 'montantLettres'));
     }
 
     public function edit(Mandat $mandat)
     {
-        $mandat->load(['engagement.commande.compte', 'engagement.commande.service']);
-        return view('mandats.edit', compact('mandat'));
+        $mandat->load(['engagement.commande.compte', 'engagement.commande.service', 'engagement.commande.marche.fournisseur']);
+        $reglement = $this->resolveReglementInfo($mandat);
+        $montantLettres = $mandat->montant_lettres ?: (NumberToWords::convert($mandat->montant) . ' francs CFA');
+        return view('mandats.edit', compact('mandat', 'reglement', 'montantLettres'));
     }
 
     public function update(Request $request, Mandat $mandat)
@@ -57,13 +63,17 @@ class MandatController extends Controller
 
         $ancienMontant = (float) $mandat->montant;
         $nouveauMontant = (float) $request->montant;
+        $montantLettres = trim((string) $request->montant_lettres);
+        if ($montantLettres === '' || ($ancienMontant != $nouveauMontant && $montantLettres === (NumberToWords::convert($ancienMontant) . ' francs CFA'))) {
+            $montantLettres = NumberToWords::convert($nouveauMontant) . ' francs CFA';
+        }
 
         $mandat->update([
             'date' => $request->date,
             'objet_depense' => $request->objet_depense,
             'beneficiaire' => $request->beneficiaire,
             'montant' => $nouveauMontant,
-            'montant_lettres' => $request->montant_lettres,
+            'montant_lettres' => $montantLettres,
             'pieces_justificatives' => $request->pieces_justificatives,
             'mode_reglement' => $request->mode_reglement,
             'etablissement' => $request->etablissement,
@@ -245,10 +255,35 @@ class MandatController extends Controller
         $mandat->load([
             'engagement.commande.compte', 
             'engagement.commande.service',
+            'engagement.commande.marche.fournisseur',
             'engagement.compte',
             'engagement.service'
         ]);
-        return view('mandats.document', compact('mandat'));
+        $reglement = $this->resolveReglementInfo($mandat);
+        $montantLettres = $mandat->montant_lettres ?: (NumberToWords::convert($mandat->montant) . ' francs CFA');
+        return view('mandats.document', compact('mandat', 'reglement', 'montantLettres'));
+    }
+
+    /**
+     * Résout les informations de règlement (valeurs du mandat avec fallback sur la fiche fournisseur)
+     */
+    private function resolveReglementInfo(Mandat $mandat): array
+    {
+        $fournisseur = $mandat->engagement?->commande?->marche?->fournisseur;
+        if (!$fournisseur && $mandat->beneficiaire) {
+            $fournisseur = Fournisseur::where('nom', $mandat->beneficiaire)->first();
+        }
+
+        $etablissement = $mandat->etablissement ?: $fournisseur?->banque;
+        $numeroCompte = $mandat->numero_compte ?: $fournisseur?->numero_compte;
+        $modeReglement = $mandat->mode_reglement ?: (($etablissement || $numeroCompte) ? 'Virement bancaire' : null);
+
+        return [
+            'mode_reglement' => $modeReglement,
+            'etablissement' => $etablissement,
+            'numero_compte' => $numeroCompte,
+            'rib' => $mandat->rib,
+        ];
     }
 
     /**

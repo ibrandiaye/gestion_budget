@@ -84,7 +84,7 @@
 
                 <div style="grid-column: span 2;">
                     <label>Montant en lettres</label>
-                    <input type="text" name="montant_lettres" class="form-control" value="{{ old('montant_lettres', $mandat->montant_lettres) }}" placeholder="Ex: Deux cent cinquante mille francs CFA">
+                    <input type="text" name="montant_lettres" class="form-control" value="{{ old('montant_lettres', $mandat->montant_lettres ?: ($montantLettres ?? '')) }}" placeholder="Ex: Deux cent cinquante mille francs CFA">
                 </div>
 
                 <div style="grid-column: span 2;">
@@ -93,33 +93,40 @@
                 </div>
             </div>
 
-            <h3 style="margin: 2rem 0 1rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem; font-size: 1.1rem; color: var(--primary-700);">
+            <h3 id="reglement" style="margin: 2rem 0 1rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem; font-size: 1.1rem; color: var(--primary-700);">
                 Détails du Règlement & Compte Bancaire
             </h3>
+
+            @php
+                $modeVal = old('mode_reglement', $mandat->mode_reglement ?: ($reglement['mode_reglement'] ?? ''));
+                $etabVal = old('etablissement', $mandat->etablissement ?: ($reglement['etablissement'] ?? ''));
+                $numCompteVal = old('numero_compte', $mandat->numero_compte ?: ($reglement['numero_compte'] ?? ''));
+                $ribVal = old('rib', $mandat->rib ?: ($reglement['rib'] ?? ''));
+            @endphp
 
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 1.5rem;">
                 <div>
                     <label>Mode de règlement</label>
                     <select name="mode_reglement" class="form-control">
                         <option value="">Sélectionnez...</option>
-                        <option value="Virement bancaire" {{ (old('mode_reglement', $mandat->mode_reglement) == 'Virement bancaire') ? 'selected' : '' }}>Virement bancaire</option>
-                        <option value="Chèque" {{ (old('mode_reglement', $mandat->mode_reglement) == 'Chèque') ? 'selected' : '' }}>Chèque</option>
-                        <option value="Espèces" {{ (old('mode_reglement', $mandat->mode_reglement) == 'Espèces') ? 'selected' : '' }}>Espèces</option>
-                        <option value="Autre" {{ (old('mode_reglement', $mandat->mode_reglement) == 'Autre') ? 'selected' : '' }}>Autre</option>
+                        <option value="Virement bancaire" {{ $modeVal == 'Virement bancaire' ? 'selected' : '' }}>Virement bancaire</option>
+                        <option value="Chèque" {{ $modeVal == 'Chèque' ? 'selected' : '' }}>Chèque</option>
+                        <option value="Espèces" {{ $modeVal == 'Espèces' ? 'selected' : '' }}>Espèces</option>
+                        <option value="Autre" {{ $modeVal == 'Autre' ? 'selected' : '' }}>Autre</option>
                     </select>
                 </div>
                 <div>
                     <label>Établissement bancaire</label>
-                    <input type="text" name="etablissement" class="form-control" value="{{ old('etablissement', $mandat->etablissement) }}" placeholder="Ex: CBAO, BOA, Ecobank...">
+                    <input type="text" name="etablissement" class="form-control" value="{{ $etabVal }}" placeholder="Ex: CBAO, BOA, Ecobank...">
                 </div>
 
                 <div>
                     <label>Numéro de compte</label>
-                    <input type="text" name="numero_compte" class="form-control" value="{{ old('numero_compte', $mandat->numero_compte) }}">
+                    <input type="text" name="numero_compte" class="form-control" value="{{ $numCompteVal }}">
                 </div>
                 <div>
                     <label>RIB / Clé</label>
-                    <input type="text" name="rib" class="form-control" value="{{ old('rib', $mandat->rib) }}">
+                    <input type="text" name="rib" class="form-control" value="{{ $ribVal }}">
                 </div>
             </div>
 

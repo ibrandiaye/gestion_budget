@@ -23,8 +23,8 @@
             display: flex;
             justify-content: space-between;
             border-bottom: 2px solid #333;
-            padding-bottom: 15px;
-            margin-bottom: 15px;
+            /*padding-bottom: 15px;
+            margin-bottom: 15px;*/
         }
         .header-left {
             text-align: center;
@@ -79,17 +79,21 @@
             display: grid;
             grid-template-columns: repeat(3, 1fr);
             gap: 20px;
-            margin-top: 40px;
             border-top: 1px solid #333;
-            padding-top: 20px;
+            page-break-inside: avoid;
+            break-inside: avoid;
         }
         .signature-box {
             text-align: center;
             padding: 10px;
         }
         .signature-box h4 {
-            margin: 0 0 40px 0;
+            margin: 0 0 10px 0;
             font-size: 10pt;
+            min-height: 28px;
+        }
+        .signature-space {
+            height: 200px;
         }
         @media print {
             body { background: #fffbcc; }
@@ -183,15 +187,15 @@
         <div class="signature-section">
             <div class="signature-box">
                 <h4>Le Chef de service Administratif et financier</h4>
-                <div style="height: 60px;"></div>
+                <div class="signature-space"></div>
             </div>
             <div class="signature-box">
                 <h4>Le Contrôleur de gestion</h4>
-                <div style="height: 60px;"></div>
+                <div class="signature-space"></div>
             </div>
             <div class="signature-box">
                 <h4>Le Directeur</h4>
-                <div style="height: 60px;"></div>
+                <div class="signature-space"></div>
             </div>
         </div>
     </div>

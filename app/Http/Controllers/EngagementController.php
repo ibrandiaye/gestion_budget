@@ -134,6 +134,11 @@ class EngagementController extends Controller
 
         // Create mandat
         $compte = $engagement->compte ?? ($engagement->commande ? $engagement->commande->compte : null);
+        $fournisseur = $engagement->commande?->marche?->fournisseur;
+        if (!$fournisseur && $engagement->nom_fournisseur) {
+            $fournisseur = \App\Models\Fournisseur::where('nom', $engagement->nom_fournisseur)->first();
+        }
+        $montantLettres = \App\Helpers\NumberToWords::convert($engagement->montant) . ' francs CFA';
         
         Mandat::create([
             'numero' => Mandat::generateNumero(),
@@ -141,10 +146,14 @@ class EngagementController extends Controller
             'date' => now()->toDateString(),
             'objet_depense' => $engagement->objet,
             'montant' => $engagement->montant,
-            'beneficiaire' => $engagement->nom_fournisseur,
+            'montant_lettres' => $montantLettres,
+            'beneficiaire' => $engagement->nom_fournisseur ?? 'Non spécifié',
             'compte_principal' => $compte ? substr($compte->numero, 0, 2) : '',
             'compte_imputation' => $compte->numero ?? '',
             'libelle_imputation' => $compte->libelle ?? '',
+            'mode_reglement' => ($fournisseur && ($fournisseur->banque || $fournisseur->numero_compte)) ? 'Virement bancaire' : null,
+            'etablissement' => $fournisseur?->banque,
+            'numero_compte' => $fournisseur?->numero_compte,
             'statut' => 'cree',
         ]);
 
@@ -173,7 +182,7 @@ class EngagementController extends Controller
 
     public function document(Engagement $engagement)
     {
-        $engagement->load(['commande.compte', 'commande.service', 'commande.articlesValides']);
+        $engagement->load(['compte', 'service', 'commande.compte', 'commande.service', 'commande.articlesValides']);
         return view('engagements.document', compact('engagement'));
     }
 }

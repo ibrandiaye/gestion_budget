@@ -54,11 +54,13 @@
             grid-template-columns: 1fr 1fr;
             gap: 20px;
             margin-top: 30px;
+            page-break-inside: avoid;
+            break-inside: avoid;
         }
         .signature-box {
             border: 1px solid #333;
             padding: 10px;
-            min-height: 80px;
+            min-height: 210px;
         }
         .signature-box h4 {
             margin: 0 0 5px 0;
@@ -66,6 +68,9 @@
             background: #a5d6a7;
             margin: -10px -10px 10px -10px;
             padding: 5px 10px;
+        }
+        .signature-space {
+            height: 150px;
         }
         @media print {
             body { background: #c8e6c9; }
@@ -96,8 +101,8 @@
             <div class="box">
                 <h4>OBJET DE LA DÉPENSE</h4>
                 <p style="font-weight: bold; font-size: 11pt;">{{ $mandat->objet_depense }}</p>
-                <p style="margin-top: 15px;"><strong>Montant (en chiffres):</strong> {{ number_format($mandat->montant, 0, ',', ' ') }}</p>
-                <p><strong>en (lettres):</strong><br>{{ $mandat->montant_lettres ?? 'Non spécifié' }}</p>
+                <p style="margin-top: 15px;"><strong>Montant (en chiffres):</strong> {{ number_format($mandat->montant, 0, ',', ' ') }} FCFA</p>
+                <p><strong>Montant (en lettres):</strong><br><strong>{{ $montantLettres ?? ($mandat->montant_lettres ?: (\App\Helpers\NumberToWords::convert($mandat->montant) . ' francs CFA')) }}</strong></p>
             </div>
             <div>
                 <div class="box" style="margin-bottom: 10px;">
@@ -106,10 +111,10 @@
                 </div>
                 <div class="box">
                     <h4>RÈGLEMENT</h4>
-                    <p><strong>Mode:</strong> {{ $mandat->mode_reglement ?? '-' }}</p>
-                    <p><strong>Établissement:</strong> {{ $mandat->etablissement ?? '-' }}</p>
-                    <p><strong>Numéro compte:</strong> {{ $mandat->numero_compte ?? '-' }}</p>
-                    <p><strong>RIB:</strong> {{ $mandat->rib ?? '-' }}</p>
+                    <p><strong>Mode:</strong> {{ $reglement['mode_reglement'] ?? $mandat->mode_reglement ?? '-' }}</p>
+                    <p><strong>Établissement:</strong> {{ $reglement['etablissement'] ?? $mandat->etablissement ?? '-' }}</p>
+                    <p><strong>Numéro compte:</strong> {{ $reglement['numero_compte'] ?? $mandat->numero_compte ?? '-' }}</p>
+                    <p><strong>RIB:</strong> {{ $reglement['rib'] ?? $mandat->rib ?? '-' }}</p>
                 </div>
             </div>
         </div>
@@ -135,12 +140,13 @@
         <div class="signature-section">
             <div class="signature-box">
                 <h4>Cadre réservé à l'ordonnateur</h4>
-                <p style="text-align: center; margin-top: 30px;"><strong>Le Directeur</strong></p>
-                <div style="height: 40px;"></div>
+                <p style="text-align: center; margin-top: 15px;"><strong>Le Directeur</strong></p>
+                <div class="signature-space"></div>
             </div>
             <div class="signature-box">
                 <h4>Cadre réservé au Comptable</h4>
-                <div style="height: 60px;"></div>
+                <p style="text-align: center; margin-top: 15px;"><strong>Le Comptable</strong></p>
+                <div class="signature-space"></div>
             </div>
         </div>
     </div>

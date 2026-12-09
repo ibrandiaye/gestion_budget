@@ -166,6 +166,9 @@
                     <p style="margin-top: 0.5rem;"><strong>Fichier du Marché:</strong> <a href="{{ asset('storage/' . $mandat->engagement->commande->fichier) }}" target="_blank" style="color: var(--primary); text-decoration: underline;">📎 Voir le fichier</a></p>
                 @endif
                 <p style="margin-top: 1rem; font-size: 1.5rem; font-weight: 800; color: var(--primary-700);">{{ number_format($mandat->montant, 0, ',', ' ') }} FCFA</p>
+                <p style="margin-top: 0.25rem; font-size: 0.9rem; color: var(--text-muted); font-style: italic;">
+                    {{ $montantLettres ?? ($mandat->montant_lettres ?: (\App\Helpers\NumberToWords::convert($mandat->montant) . ' francs CFA')) }}
+                </p>
             </div>
             <div style="padding: 1rem; background: var(--slate-50); border-radius: 0.5rem;">
                 <h4 style="margin-bottom: 1rem; color: var(--primary-700);">Imputation Budgétaire</h4>
@@ -179,6 +182,32 @@
                         -
                     @endif
                 </p>
+            </div>
+            <div style="grid-column: span 2; padding: 1rem; background: var(--slate-50); border-radius: 0.5rem;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
+                    <h4 style="margin: 0; color: var(--primary-700);">Règlement</h4>
+                    @if(Auth::user()->can('mandats.edit') || Auth::user()->role === 'admin')
+                        <a href="{{ route('mandats.edit', $mandat) }}#reglement" style="font-size: 0.85rem; color: var(--primary-700); text-decoration: underline;">✏️ Renseigner / Modifier</a>
+                    @endif
+                </div>
+                <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem;">
+                    <div>
+                        <span style="display: block; font-size: 0.8rem; color: var(--text-muted);">Mode</span>
+                        <strong>{{ $reglement['mode_reglement'] ?? $mandat->mode_reglement ?? '-' }}</strong>
+                    </div>
+                    <div>
+                        <span style="display: block; font-size: 0.8rem; color: var(--text-muted);">Établissement</span>
+                        <strong>{{ $reglement['etablissement'] ?? $mandat->etablissement ?? '-' }}</strong>
+                    </div>
+                    <div>
+                        <span style="display: block; font-size: 0.8rem; color: var(--text-muted);">Numéro de compte</span>
+                        <strong>{{ $reglement['numero_compte'] ?? $mandat->numero_compte ?? '-' }}</strong>
+                    </div>
+                    <div>
+                        <span style="display: block; font-size: 0.8rem; color: var(--text-muted);">RIB</span>
+                        <strong>{{ $reglement['rib'] ?? $mandat->rib ?? '-' }}</strong>
+                    </div>
+                </div>
             </div>
         </div>
 
