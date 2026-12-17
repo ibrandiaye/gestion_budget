@@ -339,9 +339,65 @@ class CommandeController extends Controller
             return back()->withErrors(['statut' => 'La commande doit être soumise pour valider les articles.']);
         }
 
+        if ($article->commande_id !== $commande->id) {
+            return back()->withErrors(['article' => 'Cet article n\'appartient pas à cette commande.']);
+        }
+
         $article->update(['valide' => true]);
 
         return back()->with('success', 'Article validé.');
+    }
+
+    public function validerTousArticles(Commande $commande)
+    {
+        if ($commande->statut !== 'soumis') {
+            return back()->withErrors(['statut' => 'La commande doit être soumise pour valider les articles.']);
+        }
+
+        $commande->articles()->update(['valide' => true]);
+
+        return back()->with('success', 'Toutes les lignes de commande ont été validées.');
+    }
+
+    public function updateArticle(Request $request, Commande $commande, CommandeArticle $article)
+    {
+        if ($commande->statut !== 'soumis') {
+            return back()->withErrors(['statut' => 'La commande doit être soumise pour modifier une ligne lors de la validation.']);
+        }
+
+        if ($article->commande_id !== $commande->id) {
+            return back()->withErrors(['article' => 'Cet article n\'appartient pas à cette commande.']);
+        }
+
+        $validated = $request->validate([
+            'designation' => 'required|string|max:255',
+            'conditionnement' => 'nullable|string|max:100',
+            'quantite' => 'required|numeric|min:1',
+            'prix_unitaire' => 'required|numeric|min:0',
+        ]);
+
+        DB::transaction(function () use ($commande, $article, $validated) {
+            $montantHt = $validated['quantite'] * $validated['prix_unitaire'];
+
+            $article->update([
+                'designation' => $validated['designation'],
+                'conditionnement' => $validated['conditionnement'] ?? null,
+                'quantite' => $validated['quantite'],
+                'prix_unitaire' => $validated['prix_unitaire'],
+                'montant_ht' => $montantHt,
+            ]);
+
+            $totalHt = $commande->articles()->sum('montant_ht');
+            $hasTva = $commande->montant_tva > 0;
+            $montantTva = $hasTva ? round($totalHt * 0.18, 2) : 0;
+
+            $commande->update([
+                'montant_tva' => $montantTva,
+                'montant_ttc' => $totalHt + $montantTva,
+            ]);
+        });
+
+        return back()->with('success', 'Ligne de commande modifiée avec succès.');
     }
 
     public function rejeterArticle(Request $request, Commande $commande, CommandeArticle $article)

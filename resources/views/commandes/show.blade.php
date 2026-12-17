@@ -267,7 +267,17 @@
             </div>
         </div>
 
-        <h4 style="margin-bottom: 1rem;">Articles de la commande</h4>
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; gap: 0.75rem;">
+            <h4 style="margin: 0;">Articles de la commande</h4>
+            @if($commande->statut === 'soumis' && $commande->articles->where('valide', false)->count() > 0)
+                <form action="{{ route('commandes.valider-tous-articles', $commande) }}" method="POST" style="display: inline;" onsubmit="return confirm('Voulez-vous valider toutes les lignes de cette commande ?');">
+                    @csrf
+                    <button type="submit" class="btn-action btn-action-primary" style="padding: 0.4rem 0.85rem; font-size: 0.82rem;">
+                        ✅ Valider toutes les lignes
+                    </button>
+                </form>
+            @endif
+        </div>
         <table style="width: 100%; border-collapse: collapse; margin-bottom: 1.5rem;">
             <thead>
                 <tr style="background: var(--slate-100);">
@@ -293,16 +303,27 @@
                     <td style="padding: 0.75rem; text-align: right; font-weight: 600;">{{ number_format($article->montant_ht, 0, ',', ' ') }}</td>
                     @if($commande->statut === 'soumis')
                         <td style="padding: 0.75rem; text-align: center;">
-                            @if($article->valide)
-                                <span style="color: var(--success); font-weight: 600;">✓ Validé</span>
-                            @else
-                                <div style="display: flex; gap: 0.5rem; justify-content: center;">
+                            <div style="display: flex; gap: 0.45rem; justify-content: center; align-items: center; flex-wrap: wrap;">
+                                <button type="button"
+                                    class="btn-action btn-action-modifier"
+                                    style="padding: 0.25rem 0.55rem; font-size: 0.78rem;"
+                                    data-url="{{ route('commandes.update-article', [$commande, $article]) }}"
+                                    data-designation="{{ $article->designation }}"
+                                    data-conditionnement="{{ $article->conditionnement ?? '' }}"
+                                    data-quantite="{{ $article->quantite }}"
+                                    data-prix="{{ $article->prix_unitaire }}"
+                                    onclick="openEditArticleModal(this)">
+                                    ✏️ Modifier
+                                </button>
+                                @if($article->valide)
+                                    <span style="color: var(--success); font-weight: 600; font-size: 0.82rem;">✓ Validé</span>
+                                @else
                                     <form action="{{ route('commandes.valider-article', [$commande, $article]) }}" method="POST" style="display: inline;">
                                         @csrf
-                                        <button type="submit" style="background: var(--success); color: white; border: none; padding: 0.25rem 0.5rem; border-radius: 4px; cursor: pointer; font-size: 0.8rem;">Valider</button>
+                                        <button type="submit" style="background: var(--success); color: white; border: none; padding: 0.28rem 0.6rem; border-radius: 0.4rem; cursor: pointer; font-size: 0.78rem; font-weight: 600;">✓ Valider</button>
                                     </form>
-                                </div>
-                            @endif
+                                @endif
+                            </div>
                         </td>
                     @elseif($commande->statut === 'valide')
                         <td style="padding: 0.75rem; text-align: center;">
@@ -422,6 +443,49 @@
             @csrf
             <input type="hidden" name="motif" id="motifRefusInput">
         </form>
+
+        <!-- Modal Modification d'une ligne de commande -->
+        <div id="editArticleModal" style="display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55); z-index: 1000; align-items: center; justify-content: center; padding: 1rem;">
+            <div style="background: white; border-radius: 0.75rem; width: 100%; max-width: 520px; padding: 1.5rem; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.15);">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.75rem;">
+                    <h3 style="margin: 0; font-size: 1.1rem; color: var(--slate-800);">✏️ Modifier la ligne de commande</h3>
+                    <button type="button" onclick="closeEditArticleModal()" style="border: none; background: none; font-size: 1.25rem; cursor: pointer; color: var(--text-muted);">&times;</button>
+                </div>
+
+                <form id="editArticleForm" method="POST">
+                    @csrf
+                    @method('PUT')
+                    <div style="margin-bottom: 1rem;">
+                        <label style="display: block; font-weight: 600; font-size: 0.85rem; margin-bottom: 0.35rem;">Désignation *</label>
+                        <input type="text" name="designation" id="edit_designation" required style="width: 100%; padding: 0.6rem 0.75rem; border: 1px solid var(--border-color); border-radius: 0.45rem; font-size: 0.9rem;">
+                    </div>
+                    <div style="margin-bottom: 1rem;">
+                        <label style="display: block; font-weight: 600; font-size: 0.85rem; margin-bottom: 0.35rem;">Conditionnement</label>
+                        <input type="text" name="conditionnement" id="edit_conditionnement" placeholder="Ex: Boîte, Carton, Unité..." style="width: 100%; padding: 0.6rem 0.75rem; border: 1px solid var(--border-color); border-radius: 0.45rem; font-size: 0.9rem;">
+                    </div>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1rem;">
+                        <div>
+                            <label style="display: block; font-weight: 600; font-size: 0.85rem; margin-bottom: 0.35rem;">Quantité *</label>
+                            <input type="number" name="quantite" id="edit_quantite" min="1" step="1" required oninput="updateEditPreview()" style="width: 100%; padding: 0.6rem 0.75rem; border: 1px solid var(--border-color); border-radius: 0.45rem; font-size: 0.9rem;">
+                        </div>
+                        <div>
+                            <label style="display: block; font-weight: 600; font-size: 0.85rem; margin-bottom: 0.35rem;">Prix Unitaire (FCFA) *</label>
+                            <input type="number" name="prix_unitaire" id="edit_prix_unitaire" min="0" step="any" required oninput="updateEditPreview()" style="width: 100%; padding: 0.6rem 0.75rem; border: 1px solid var(--border-color); border-radius: 0.45rem; font-size: 0.9rem;">
+                        </div>
+                    </div>
+
+                    <div style="padding: 0.75rem 1rem; background: var(--slate-50); border-radius: 0.5rem; margin-bottom: 1.25rem; display: flex; justify-content: space-between; align-items: center;">
+                        <span style="font-size: 0.85rem; color: var(--text-muted); font-weight: 600;">Montant HT calculé :</span>
+                        <span id="edit_montant_preview" style="font-size: 1rem; font-weight: 700; color: var(--primary-700);">0 FCFA</span>
+                    </div>
+
+                    <div style="display: flex; justify-content: flex-end; gap: 0.6rem;">
+                        <button type="button" onclick="closeEditArticleModal()" class="btn-action btn-action-secondary">Annuler</button>
+                        <button type="submit" class="btn-action btn-action-primary">💾 Enregistrer</button>
+                    </div>
+                </form>
+            </div>
+        </div>
         
         <script>
             function refuserCommande() {
@@ -431,6 +495,35 @@
                     document.getElementById('refusForm').submit();
                 }
             }
+
+            function openEditArticleModal(btn) {
+                const modal = document.getElementById('editArticleModal');
+                const form = document.getElementById('editArticleForm');
+                form.action = btn.getAttribute('data-url');
+                document.getElementById('edit_designation').value = btn.getAttribute('data-designation') || '';
+                document.getElementById('edit_conditionnement').value = btn.getAttribute('data-conditionnement') || '';
+                document.getElementById('edit_quantite').value = btn.getAttribute('data-quantite') || 1;
+                document.getElementById('edit_prix_unitaire').value = btn.getAttribute('data-prix') || 0;
+                updateEditPreview();
+                modal.style.display = 'flex';
+            }
+
+            function closeEditArticleModal() {
+                document.getElementById('editArticleModal').style.display = 'none';
+            }
+
+            function updateEditPreview() {
+                const qte = parseFloat(document.getElementById('edit_quantite').value) || 0;
+                const pu = parseFloat(document.getElementById('edit_prix_unitaire').value) || 0;
+                const total = Math.round(qte * pu);
+                document.getElementById('edit_montant_preview').textContent = new Intl.NumberFormat('fr-FR').format(total) + ' FCFA';
+            }
+
+            document.getElementById('editArticleModal').addEventListener('click', function(e) {
+                if (e.target === this) {
+                    closeEditArticleModal();
+                }
+            });
         </script>
     @endif
 @endsection

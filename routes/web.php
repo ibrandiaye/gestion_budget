@@ -147,6 +147,8 @@ Route::middleware('auth')->group(function () {
     Route::put('/commandes/{commande}', [CommandeController::class, 'update'])->name('commandes.update');
     Route::delete('/commandes/{commande}', [CommandeController::class, 'destroy'])->name('commandes.destroy');
     Route::post('/commandes/{commande}/soumettre', [CommandeController::class, 'soumettre'])->name('commandes.soumettre');
+    Route::post('/commandes/{commande}/articles/valider-tous', [CommandeController::class, 'validerTousArticles'])->name('commandes.valider-tous-articles');
+    Route::put('/commandes/{commande}/articles/{article}', [CommandeController::class, 'updateArticle'])->name('commandes.update-article');
     Route::post('/commandes/{commande}/articles/{article}/valider', [CommandeController::class, 'validerArticle'])->name('commandes.valider-article');
     Route::post('/commandes/{commande}/articles/{article}/rejeter', [CommandeController::class, 'rejeterArticle'])->name('commandes.rejeter-article');
     Route::post('/commandes/{commande}/finaliser', [CommandeController::class, 'finaliserValidation'])->name('commandes.finaliser');
