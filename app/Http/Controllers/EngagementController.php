@@ -75,21 +75,9 @@ class EngagementController extends Controller
             ? $request->service_id 
             : Auth::user()->service_id;
 
-        $compte = Compte::findOrFail($request->compte_id);
-        $dotation = $compte->getDotationForBudget($budget->id);
-        
-        // Calcul du disponible
-        $totalEngageCompte = Engagement::where(function($query) use ($budget, $request) {
-            $query->where(function($q) use ($budget, $request) {
-                $q->where('budget_id', $budget->id)
-                  ->where('compte_id', $request->compte_id);
-            })->orWhereHas('commande', function($q) use ($budget, $request) {
-                $q->where('budget_id', $budget->id)
-                  ->where('compte_id', $request->compte_id);
-            });
-        })->sum('montant');
-        
-        $disponible = $dotation - $totalEngageCompte;
+        $situation = Engagement::calculerSituationBudgetaire($budget->id, $compte->id, (float) $request->montant);
+        $dotation = $situation['credits_ouverts'] + $situation['modifications_credits'];
+        $disponible = $situation['disponible_avant'];
 
         if ($request->montant > $disponible) {
             return back()->withErrors([
@@ -97,7 +85,7 @@ class EngagementController extends Controller
             ])->withInput();
         }
 
-        Engagement::create([
+        Engagement::create(array_merge([
             'numero' => Engagement::generateNumero(),
             'commande_id' => null,
             'compte_id' => $request->compte_id,
@@ -109,15 +97,22 @@ class EngagementController extends Controller
             'montant' => $request->montant,
             'nom_fournisseur' => $request->nom_fournisseur,
             'statut' => 'cree',
-        ]);
+        ], $situation));
 
         return redirect()->route('engagements.index')->with('success', 'Engagement direct créé avec succès.');
     }
 
     public function show(Engagement $engagement)
     {
-        $engagement->load(['commande.compte', 'commande.service', 'commande.articlesValides', 'mandat']);
-        return view('engagements.show', compact('engagement'));
+        $engagement->load(['compte', 'service', 'commande.compte', 'commande.service', 'commande.articlesValides', 'mandat']);
+        $budgetId = $engagement->budget_id ?? $engagement->commande?->budget_id;
+        $compteId = $engagement->compte_id ?? $engagement->commande?->compte_id;
+        $dotation = ((float) $engagement->credits_ouverts + (float) $engagement->modifications_credits);
+        if ($dotation == 0 && $budgetId && $compteId) {
+            $situation = Engagement::calculerSituationBudgetaire($budgetId, $compteId, (float) $engagement->montant, $engagement->id);
+            $dotation = $situation['credits_ouverts'] + $situation['modifications_credits'];
+        }
+        return view('engagements.show', compact('engagement', 'dotation'));
     }
 
     public function valider(Engagement $engagement)
@@ -182,7 +177,29 @@ class EngagementController extends Controller
 
     public function document(Engagement $engagement)
     {
-        $engagement->load(['compte', 'service', 'commande.compte', 'commande.service', 'commande.articlesValides']);
-        return view('engagements.document', compact('engagement'));
+        $engagement->load(['budget', 'compte', 'service', 'commande.compte', 'commande.service', 'commande.articlesValides']);
+
+        $budgetId = $engagement->budget_id ?? $engagement->commande?->budget_id;
+        $compteId = $engagement->compte_id ?? $engagement->commande?->compte_id;
+
+        if (
+            (float) $engagement->credits_ouverts == 0 &&
+            (float) $engagement->disponible_avant == 0 &&
+            (float) $engagement->nouveau_disponible == 0 &&
+            $budgetId &&
+            $compteId
+        ) {
+            $situation = Engagement::calculerSituationBudgetaire($budgetId, $compteId, (float) $engagement->montant, $engagement->id);
+            $engagement->credits_ouverts = $situation['credits_ouverts'];
+            $engagement->modifications_credits = $situation['modifications_credits'];
+            $engagement->engagements_anterieurs = $situation['engagements_anterieurs'];
+            $engagement->disponible_avant = $situation['disponible_avant'];
+            $engagement->depenses_jour = $situation['depenses_jour'];
+            $engagement->nouveau_disponible = $situation['nouveau_disponible'];
+        }
+
+        $dotation = (float) $engagement->credits_ouverts + (float) $engagement->modifications_credits;
+
+        return view('engagements.document', compact('engagement', 'dotation'));
     }
 }

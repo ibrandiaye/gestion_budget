@@ -148,6 +148,7 @@
             <div style="padding: 1rem; background: var(--slate-50); border-radius: 0.5rem;">
                 <h4 style="margin-bottom: 1rem; color: var(--primary-700);">Imputation</h4>
                 <p><strong>Compte:</strong> {{ $engagement->compte->numero ?? ($engagement->commande->compte->numero ?? '-') }} - {{ $engagement->compte->libelle ?? ($engagement->commande->compte->libelle ?? '-') }}</p>
+                <p><strong>Dotation:</strong> {{ number_format($dotation ?? 0, 0, ',', ' ') }} FCFA</p>
                 <p><strong>Service:</strong> {{ $engagement->service->nom ?? ($engagement->commande->service->nom ?? '-') }}</p>
                 @if($engagement->commande)
                 <p><strong>Commande:</strong> <a href="{{ route('commandes.show', $engagement->commande) }}">{{ $engagement->commande->numero }}</a></p>

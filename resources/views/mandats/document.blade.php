@@ -100,7 +100,7 @@
         <div class="grid-2">
             <div class="box">
                 <h4>OBJET DE LA DÉPENSE</h4>
-                <p style="font-weight: bold; font-size: 11pt;">{{ $mandat->objet_depense }}</p>
+                <p style="font-weight: bold; font-size: 11pt;">{{ $mandat->libelle_imputation ?? '-' }}</p>
                 <p style="margin-top: 15px;"><strong>Montant (en chiffres):</strong> {{ number_format($mandat->montant, 0, ',', ' ') }} FCFA</p>
                 <p><strong>Montant (en lettres):</strong><br><strong>{{ $montantLettres ?? ($mandat->montant_lettres ?: (\App\Helpers\NumberToWords::convert($mandat->montant) . ' francs CFA')) }}</strong></p>
             </div>

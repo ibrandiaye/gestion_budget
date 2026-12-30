@@ -463,7 +463,13 @@ class CommandeController extends Controller
         ]);
 
         // Create engagement with validated amount (including TVA if applicable)
-        Engagement::create([
+        $situation = Engagement::calculerSituationBudgetaire(
+            $commande->budget_id,
+            $commande->compte_id,
+            (float) $montantValide
+        );
+
+        Engagement::create(array_merge([
             'numero' => Engagement::generateNumero(),
             'commande_id' => $commande->id,
             'compte_id' => $commande->compte_id,
@@ -475,7 +481,7 @@ class CommandeController extends Controller
             'montant' => $montantValide,
             'nom_fournisseur' => $commande->fournisseur ?? 'Non spécifié',
             'statut' => 'cree',
-        ]);
+        ], $situation));
 
         return redirect()->route('engagements.index')->with('success', 'Commande validée et engagement créé.');
     }

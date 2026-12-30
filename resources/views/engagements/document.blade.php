@@ -121,15 +121,19 @@
             <div class="box">
                 <h4>DÉPENSE</h4>
                 <p><strong>Nature:</strong> {{ $engagement->nature ?? 'Fonctionnement' }}</p>
-                <p><strong>Objet:</strong> {{ $engagement->objet }}</p>
+                <p><strong>Objet:</strong> {{ $compte->libelle ?? '-' }}</p></p>
                 <p style="margin-top: 10px;"><strong>Montant:</strong> <span style="font-weight: bold; font-size: 10.5pt;">{{ number_format($engagement->montant, 0, ',', ' ') }} FCFA</span></p>
             </div>
             <div class="box">
                 <h4>IMPUTATION BUDGÉTAIRE</h4>
-                <p><strong>Budget:</strong> {{ $engagement->nature ?? 'Fonctionnement' }}</p>
+              <!--   <p><strong>Budget:</strong> {{ $engagement->nature ?? 'Fonctionnement' }}</p>
                 <p><strong>Compte principal:</strong> {{ $compte ? substr($compte->numero, 0, 2) : '-' }}</p>
                 <p><strong>Compte d'imputation:</strong> {{ $compte->numero ?? '-' }}</p>
-                <p><strong>Libellé:</strong> {{ $compte->libelle ?? '-' }}</p>
+                <p><strong>Libellé:</strong> {{ $compte->libelle ?? '-' }}</p> -->
+                <p>N° compte: <strong>{{ $compte->numero ?? '-' }}</strong></p>
+                <p>Intitulé du compte: <strong>{{ $compte->libelle ?? '-' }}</strong></p>
+                <p>Dotation: <strong>{{ number_format($dotation ?? ((float) $engagement->credits_ouverts + (float) $engagement->modifications_credits), 0, ',', ' ') }} FCFA</strong></p>
+                <p>Disponible: <strong>{{ number_format($engagement->nouveau_disponible, 0, ',', ' ') }} FCFA</strong></p>
             </div>
         </div>
 
